@@ -1,0 +1,1014 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CleanCut Studio — AI Watermark Remover</title>
+  <style>
+    :root {
+      --bg: #070b14;
+      --panel: rgba(15, 23, 42, 0.78);
+      --panel-strong: rgba(15, 23, 42, 0.94);
+      --border: rgba(148, 163, 184, 0.18);
+      --border-strong: rgba(129, 140, 248, 0.45);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #6366f1;
+      --accent-2: #06b6d4;
+      --success: #10b981;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(900px 500px at 10% -10%, rgba(99, 102, 241, 0.22), transparent 60%),
+        radial-gradient(700px 450px at 95% 0%, rgba(6, 182, 212, 0.18), transparent 55%),
+        var(--bg);
+      padding: 28px 18px 56px;
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 1040px;
+      margin: 0 auto;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 14px;
+      border-radius: 999px;
+      background: rgba(99, 102, 241, 0.14);
+      border: 1px solid rgba(129, 140, 248, 0.35);
+      color: #c7d2fe;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+
+    h1 {
+      font-size: clamp(1.85rem, 3.6vw, 2.65rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      background: linear-gradient(135deg, #ffffff 10%, #a5b4fc 55%, #67e8f9 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      margin-bottom: 8px;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 0.98rem;
+      max-width: 640px;
+      margin: 0 auto 16px;
+    }
+
+    .status-pills {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 13px;
+      border-radius: 999px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: #cbd5e1;
+      backdrop-filter: blur(12px);
+    }
+
+    .pill.ok {
+      border-color: rgba(16, 185, 129, 0.4);
+      background: rgba(16, 185, 129, 0.1);
+      color: #6ee7b7;
+    }
+
+    .pill.warn {
+      border-color: rgba(245, 158, 11, 0.45);
+      background: rgba(245, 158, 11, 0.12);
+      color: #fcd34d;
+    }
+
+    .pill.danger {
+      border-color: rgba(239, 68, 68, 0.45);
+      background: rgba(239, 68, 68, 0.12);
+      color: #fca5a5;
+    }
+
+    .pill-btn {
+      cursor: pointer;
+      transition: all 0.18s ease;
+      color: #c7d2fe;
+      border-color: rgba(129, 140, 248, 0.35);
+      background: rgba(99, 102, 241, 0.12);
+    }
+
+    .pill-btn:hover {
+      background: rgba(99, 102, 241, 0.24);
+      border-color: rgba(129, 140, 248, 0.65);
+    }
+
+    .passcode-bar {
+      display: none;
+      margin: 14px auto 0;
+      max-width: 560px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: var(--panel-strong);
+      border: 1px solid var(--border-strong);
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .passcode-bar.open {
+      display: flex;
+    }
+
+    .passcode-bar input {
+      flex: 1 1 200px;
+      min-width: 170px;
+      padding: 9px 12px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: rgba(2, 6, 23, 0.75);
+      color: var(--text);
+      font-size: 0.9rem;
+      outline: none;
+    }
+
+    .passcode-bar input:focus {
+      border-color: var(--accent-2);
+    }
+
+    .passcode-note {
+      width: 100%;
+      font-size: 0.78rem;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    .passcode-note.err { color: #fca5a5; }
+    .passcode-note.ok { color: #6ee7b7; }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 24px;
+      backdrop-filter: blur(16px);
+      box-shadow: 0 22px 60px rgba(0, 0, 0, 0.45);
+      margin-bottom: 22px;
+    }
+
+    .dropzone {
+      border: 2px dashed rgba(148, 163, 184, 0.32);
+      border-radius: 16px;
+      padding: 36px 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      background: rgba(2, 6, 23, 0.35);
+    }
+
+    .dropzone:hover, .dropzone.dragover {
+      border-color: var(--accent-2);
+      background: rgba(6, 182, 212, 0.08);
+    }
+
+    .dropzone-icon {
+      font-size: 2.3rem;
+      margin-bottom: 8px;
+    }
+
+    .dropzone h3 {
+      font-size: 1.08rem;
+      margin-bottom: 4px;
+    }
+
+    .dropzone p {
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    #fileInput { display: none; }
+
+    .file-pill {
+      display: none;
+      margin-top: 14px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: rgba(99, 102, 241, 0.12);
+      border: 1px solid rgba(129, 140, 248, 0.3);
+      font-size: 0.88rem;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .file-pill.visible { display: flex; }
+
+    .file-meta {
+      color: #a5f3fc;
+      font-weight: 600;
+      font-size: 0.82rem;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      align-items: end;
+      margin-top: 18px;
+    }
+
+    .field {
+      flex: 1 1 240px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 6px;
+    }
+
+    select {
+      width: 100%;
+      padding: 11px 13px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: rgba(2, 6, 23, 0.8);
+      color: var(--text);
+      font-size: 0.92rem;
+      outline: none;
+    }
+
+    select:focus {
+      border-color: var(--accent);
+    }
+
+    .btn {
+      padding: 11px 22px;
+      border: none;
+      border-radius: 11px;
+      font-size: 0.94rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.12s ease, opacity 0.15s ease, box-shadow 0.2s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      text-decoration: none;
+    }
+
+    .btn:active:not(:disabled) { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #ffffff;
+      box-shadow: 0 10px 26px rgba(99, 102, 241, 0.35);
+      min-width: 190px;
+      height: 44px;
+    }
+
+    .btn-secondary {
+      background: rgba(148, 163, 184, 0.14);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 9px 14px;
+      font-size: 0.84rem;
+    }
+
+    .btn-success {
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: #ffffff;
+      box-shadow: 0 8px 22px rgba(16, 185, 129, 0.28);
+    }
+
+    .progress-wrap {
+      display: none;
+      margin-top: 18px;
+    }
+
+    .progress-wrap.visible { display: block; }
+
+    .progress-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.84rem;
+      margin-bottom: 7px;
+      color: #cbd5e1;
+    }
+
+    .progress-track {
+      height: 9px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.16);
+      overflow: hidden;
+    }
+
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      transition: width 0.25s ease;
+    }
+
+    .status-msg {
+      display: none;
+      margin-top: 15px;
+      padding: 12px 15px;
+      border-radius: 12px;
+      font-size: 0.9rem;
+      border: 1px solid transparent;
+    }
+
+    .status-msg.visible { display: block; }
+    .status-msg.error {
+      background: rgba(239, 68, 68, 0.12);
+      border-color: rgba(239, 68, 68, 0.4);
+      color: #fecaca;
+    }
+    .status-msg.warn {
+      background: rgba(245, 158, 11, 0.12);
+      border-color: rgba(245, 158, 11, 0.4);
+      color: #fde68a;
+    }
+    .status-msg.info {
+      background: rgba(6, 182, 212, 0.1);
+      border-color: rgba(6, 182, 212, 0.35);
+      color: #a5f3fc;
+    }
+
+    #resultCard { display: none; }
+    #resultCard.visible { display: block; }
+
+    .result-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .result-head h2 {
+      font-size: 1.2rem;
+      color: #6ee7b7;
+    }
+
+    .stats-text {
+      font-size: 0.84rem;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    .compare-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 16px;
+    }
+
+    .media-box {
+      background: rgba(2, 6, 23, 0.6);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+    }
+
+    .media-label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .media-label.clean { color: #6ee7b7; }
+
+    .media-box video,
+    .media-box img {
+      width: 100%;
+      max-height: 400px;
+      border-radius: 10px;
+      background: #000;
+      object-fit: contain;
+      display: none;
+    }
+
+    .media-box video.show,
+    .media-box img.show {
+      display: block;
+    }
+
+    .sync-row {
+      margin-top: 14px;
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.78rem;
+      margin-top: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="badge">CleanCut Studio • Web SaaS</div>
+      <h1>AI Watermark Remover</h1>
+      <p class="subtitle">
+        Upload a video clip or image to automatically detect and cleanly erase corner marks while preserving audio and natural skin textures.
+      </p>
+
+      <div class="status-pills">
+        <span class="pill" id="limitsPill">Max 50 MB • 30s HD</span>
+        <span class="pill" id="creditsPill">Checking access…</span>
+        <button type="button" class="pill pill-btn" id="togglePasscodeBtn">Tester Passcode</button>
+      </div>
+
+      <div class="passcode-bar" id="passcodeBar">
+        <input type="password" id="passcodeInput" placeholder="Enter tester or unlimited passcode…" autocomplete="off" />
+        <button type="button" class="btn btn-secondary" id="applyPasscodeBtn">Apply</button>
+        <button type="button" class="btn btn-secondary" id="clearPasscodeBtn">Clear</button>
+        <div class="passcode-note" id="passcodeNote">Saved only in your browser for API access.</div>
+      </div>
+    </header>
+
+    <section class="card">
+      <div class="dropzone" id="dropzone">
+        <div class="dropzone-icon">🎬</div>
+        <h3>Drop video or image here, or click to browse</h3>
+        <p id="acceptHint">Supports MP4, MOV, WebM, AVI, MKV, PNG, JPG, WebP (Max 50 MB • 30s 1080p HD)</p>
+        <input type="file" id="fileInput" accept=".mp4,.mov,.webm,.m4v,.avi,.mkv,.png,.jpg,.jpeg,.webp,.bmp" />
+      </div>
+
+      <div class="file-pill" id="filePill">
+        <span id="fileNameLabel">—</span>
+        <span class="file-meta" id="fileMetaLabel">Ready</span>
+      </div>
+
+      <div class="controls">
+        <div class="field">
+          <label for="modeSelect">Cleaning Mode</label>
+          <select id="modeSelect">
+            <option value="auto" selected>Auto Detect + AI &amp; Optical Flow (Recommended)</option>
+            <option value="inpaint">Fast Unblend Only (Low-Motion Preview)</option>
+          </select>
+        </div>
+        <button class="btn btn-primary" id="convertBtn" disabled>Remove Watermark</button>
+      </div>
+
+      <div class="progress-wrap" id="progressWrap">
+        <div class="progress-head">
+          <span id="stageLabel">Preparing…</span>
+          <span id="progressPct">0%</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-bar" id="progressBar"></div>
+        </div>
+      </div>
+
+      <div class="status-msg" id="statusMsg"></div>
+    </section>
+
+    <section class="card" id="resultCard">
+      <div class="result-head">
+        <div>
+          <h2>Watermark Removed</h2>
+          <div class="stats-text" id="statsText">Processed cleanly.</div>
+        </div>
+        <a class="btn btn-success" id="downloadBtn" href="#" download>⬇ Download Cleaned File</a>
+      </div>
+
+      <div class="compare-grid">
+        <div class="media-box">
+          <div class="media-label">Original</div>
+          <video id="origVideo" controls playsinline></video>
+          <img id="origImg" alt="Original preview" />
+        </div>
+        <div class="media-box">
+          <div class="media-label clean">Cleaned Result</div>
+          <video id="cleanVideo" controls playsinline></video>
+          <img id="cleanImg" alt="Cleaned preview" />
+        </div>
+      </div>
+
+      <div class="sync-row" id="syncRow" style="display:none;">
+        <button type="button" class="btn btn-secondary" id="syncPlayBtn">▶ Play Both Side-by-Side</button>
+      </div>
+    </section>
+
+    <footer>
+      CleanCut Studio • Files auto-expire from temporary server storage after processing.
+    </footer>
+  </div>
+
+  <script>
+    const VIDEO_EXTS = new Set(['.mp4', '.mov', '.webm', '.m4v', '.avi', '.mkv']);
+    const IMAGE_EXTS = new Set(['.png', '.jpg', '.jpeg', '.webp', '.bmp']);
+    const PASSCODE_STORAGE_KEY = 'cleancut_studio_passcode';
+
+    let appConfig = {
+      max_upload_mb: 50,
+      max_video_seconds: 30,
+      passcode_required: false,
+      free_daily_credits: 10,
+      authorized: true,
+      unlimited: false,
+      credits_remaining: 10
+    };
+
+    let selectedFile = null;
+    let selectedIsVideo = false;
+    let localPreviewUrl = null;
+    let currentJobId = null;
+    let currentOutputName = 'cleaned';
+    let pollTimer = null;
+    let clientValidationError = '';
+
+    const el = (id) => document.getElementById(id);
+    const dropzone = el('dropzone');
+    const fileInput = el('fileInput');
+    const filePill = el('filePill');
+    const fileNameLabel = el('fileNameLabel');
+    const fileMetaLabel = el('fileMetaLabel');
+    const modeSelect = el('modeSelect');
+    const convertBtn = el('convertBtn');
+    const progressWrap = el('progressWrap');
+    const progressBar = el('progressBar');
+    const progressPct = el('progressPct');
+    const stageLabel = el('stageLabel');
+    const statusMsg = el('statusMsg');
+    const resultCard = el('resultCard');
+    const origVideo = el('origVideo');
+    const origImg = el('origImg');
+    const cleanVideo = el('cleanVideo');
+    const cleanImg = el('cleanImg');
+    const statsText = el('statsText');
+    const downloadBtn = el('downloadBtn');
+    const syncRow = el('syncRow');
+    const syncPlayBtn = el('syncPlayBtn');
+    const limitsPill = el('limitsPill');
+    const creditsPill = el('creditsPill');
+    const togglePasscodeBtn = el('togglePasscodeBtn');
+    const passcodeBar = el('passcodeBar');
+    const passcodeInput = el('passcodeInput');
+    const applyPasscodeBtn = el('applyPasscodeBtn');
+    const clearPasscodeBtn = el('clearPasscodeBtn');
+    const passcodeNote = el('passcodeNote');
+    const acceptHint = el('acceptHint');
+
+    function getSavedPasscode() {
+      try {
+        return localStorage.getItem(PASSCODE_STORAGE_KEY) || '';
+      } catch {
+        return '';
+      }
+    }
+
+    function savePasscode(val) {
+      try {
+        if (val) localStorage.setItem(PASSCODE_STORAGE_KEY, val);
+        else localStorage.removeItem(PASSCODE_STORAGE_KEY);
+      } catch {}
+    }
+
+    function getExt(name) {
+      const idx = name.lastIndexOf('.');
+      return idx >= 0 ? name.slice(idx).toLowerCase() : '';
+    }
+
+    function formatBytes(bytes) {
+      if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+      return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+    }
+
+    function showStatus(msg, kind = 'info') {
+      if (!msg) {
+        statusMsg.className = 'status-msg';
+        statusMsg.textContent = '';
+        return;
+      }
+      statusMsg.textContent = msg;
+      statusMsg.className = `status-msg visible ${kind}`;
+    }
+
+    function setProgress(pct, stage) {
+      progressWrap.classList.add('visible');
+      const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+      progressBar.style.width = `${clamped}%`;
+      progressPct.textContent = `${clamped}%`;
+      if (stage) stageLabel.textContent = stage;
+    }
+
+    function resetResult() {
+      resultCard.classList.remove('visible');
+      [origVideo, cleanVideo].forEach((v) => {
+        v.pause();
+        v.removeAttribute('src');
+        v.load();
+        v.classList.remove('show');
+      });
+      [origImg, cleanImg].forEach((img) => {
+        img.removeAttribute('src');
+        img.classList.remove('show');
+      });
+      syncRow.style.display = 'none';
+    }
+
+    function renderConfigUI() {
+      const mb = appConfig.max_upload_mb || 50;
+      const secs = appConfig.max_video_seconds || 30;
+      limitsPill.textContent = `Max ${mb} MB • ${secs}s HD`;
+      acceptHint.textContent = `Supports MP4, MOV, WebM, AVI, MKV, PNG, JPG, WebP (Max ${mb} MB • ${secs}s 1080p HD)`;
+
+      creditsPill.className = 'pill';
+      if (appConfig.unlimited) {
+        creditsPill.classList.add('ok');
+        creditsPill.textContent = 'Unlimited Tester';
+      } else if (appConfig.passcode_required && !appConfig.authorized) {
+        creditsPill.classList.add('warn');
+        creditsPill.textContent = 'Passcode Required';
+        passcodeBar.classList.add('open');
+      } else if (!appConfig.free_daily_credits || appConfig.credits_remaining === null) {
+        creditsPill.classList.add('ok');
+        creditsPill.textContent = 'Free Testing Active';
+      } else {
+        const rem = appConfig.credits_remaining;
+        const total = appConfig.free_daily_credits;
+        creditsPill.textContent = `${rem} / ${total} credits left today`;
+        creditsPill.classList.add(rem > 0 ? 'ok' : 'danger');
+      }
+    }
+
+    async function fetchConfig(userTriggered = false) {
+      const code = getSavedPasscode();
+      const headers = {};
+      if (code) headers['X-Passcode'] = code;
+
+      try {
+        const res = await fetch('/api/config', { headers });
+        if (!res.ok) return;
+        appConfig = await res.json();
+        renderConfigUI();
+
+        if (userTriggered) {
+          if (appConfig.unlimited) {
+            passcodeNote.className = 'passcode-note ok';
+            passcodeNote.textContent = 'Unlimited tester access enabled.';
+          } else if (appConfig.authorized) {
+            passcodeNote.className = 'passcode-note ok';
+            passcodeNote.textContent = code ? 'Passcode verified.' : 'Standard testing access active.';
+          } else {
+            passcodeNote.className = 'passcode-note err';
+            passcodeNote.textContent = 'Invalid or missing tester passcode.';
+          }
+        }
+      } catch {
+        creditsPill.textContent = 'Server offline';
+        creditsPill.className = 'pill danger';
+      }
+    }
+
+    function updateConvertButtonState() {
+      convertBtn.disabled = !selectedFile || Boolean(clientValidationError) || Boolean(pollTimer);
+    }
+
+    function inspectSelectedFile(file) {
+      if (pollTimer) {
+        clearInterval(pollTimer);
+        pollTimer = null;
+      }
+      resetResult();
+      showStatus('');
+      progressWrap.classList.remove('visible');
+      clientValidationError = '';
+
+      if (!file) {
+        selectedFile = null;
+        filePill.classList.remove('visible');
+        updateConvertButtonState();
+        return;
+      }
+
+      const ext = getExt(file.name);
+      const isVid = VIDEO_EXTS.has(ext);
+      const isImg = IMAGE_EXTS.has(ext);
+
+      if (!isVid && !isImg) {
+        selectedFile = null;
+        filePill.classList.remove('visible');
+        showStatus(`Unsupported file format (${ext || 'unknown'}). Upload MP4, MOV, WebM, PNG, JPG, or WebP.`, 'error');
+        updateConvertButtonState();
+        return;
+      }
+
+      selectedFile = file;
+      selectedIsVideo = isVid;
+      fileNameLabel.textContent = file.name;
+      fileMetaLabel.textContent = formatBytes(file.size);
+      filePill.classList.add('visible');
+
+      const maxBytes = (appConfig.max_upload_mb || 50) * 1024 * 1024;
+      if (file.size === 0) {
+        clientValidationError = 'Selected file is empty.';
+        showStatus(clientValidationError, 'error');
+        updateConvertButtonState();
+        return;
+      }
+      if (file.size > maxBytes) {
+        clientValidationError = `File size (${formatBytes(file.size)}) exceeds the ${appConfig.max_upload_mb} MB server limit.`;
+        showStatus(clientValidationError, 'error');
+        updateConvertButtonState();
+        return;
+      }
+
+      if (localPreviewUrl) {
+        URL.revokeObjectURL(localPreviewUrl);
+      }
+      localPreviewUrl = URL.createObjectURL(file);
+
+      if (isVid) {
+        fileMetaLabel.textContent = `${formatBytes(file.size)} • Checking duration…`;
+        const probe = document.createElement('video');
+        probe.preload = 'metadata';
+        probe.onloadedmetadata = () => {
+          const dur = probe.duration;
+          const w = probe.videoWidth;
+          const h = probe.videoHeight;
+          const parts = [formatBytes(file.size)];
+          if (w && h) parts.push(`${w}×${h}`);
+          if (Number.isFinite(dur)) parts.push(`${dur.toFixed(1)}s`);
+          fileMetaLabel.textContent = parts.join(' • ');
+
+          const maxSecs = appConfig.max_video_seconds || 30;
+          if (Number.isFinite(dur) && dur > maxSecs + 0.5) {
+            clientValidationError = `Video duration (${dur.toFixed(1)}s) exceeds the ${maxSecs}s server limit.`;
+            showStatus(clientValidationError, 'error');
+          } else if (w && h && (Math.min(w, h) > 1080 || Math.max(w, h) > 1920)) {
+            clientValidationError = `Resolution (${w}×${h}) exceeds the 1080p HD server limit.`;
+            showStatus(clientValidationError, 'error');
+          }
+          updateConvertButtonState();
+        };
+        probe.onerror = () => {
+          fileMetaLabel.textContent = `${formatBytes(file.size)} • Video`;
+          updateConvertButtonState();
+        };
+        probe.src = localPreviewUrl;
+      }
+
+      updateConvertButtonState();
+    }
+
+    function formatStats(stats) {
+      if (!stats || typeof stats !== 'object') return 'Processed cleanly.';
+      const parts = [];
+      if (stats.width && stats.height) parts.push(`${stats.width}×${stats.height}`);
+      const frameCount = typeof stats.frames === 'number' ? stats.frames : stats.total_frames;
+      if (typeof frameCount === 'number') {
+        const fpsPart = typeof stats.fps === 'number' ? ` @ ${Math.round(stats.fps)} fps` : '';
+        parts.push(`${frameCount} frames${fpsPart}`);
+      }
+      if (typeof stats.count === 'number' && stats.count > 0) {
+        parts.push(`${stats.count} watermark${stats.count > 1 ? 's' : ''} removed`);
+      }
+      if (Array.isArray(stats.confidence) && stats.confidence.length > 0) {
+        const maxConf = Math.max(...stats.confidence);
+        parts.push(`${Math.round(maxConf * 100)}% confidence`);
+      }
+      if (stats.method) parts.push(stats.method);
+      return parts.length ? parts.join(' • ') : 'Watermark cleanly removed.';
+    }
+
+    function showCompletedResult(data) {
+      resultCard.classList.add('visible');
+      const previewUrl = `/api/preview/${encodeURIComponent(currentJobId)}?t=${Date.now()}`;
+      const downloadUrl = `/api/download/${encodeURIComponent(currentJobId)}`;
+
+      downloadBtn.href = downloadUrl;
+      downloadBtn.setAttribute('download', data.output_name || currentOutputName);
+      statsText.textContent = formatStats(data.stats);
+
+      if (selectedIsVideo) {
+        origVideo.src = localPreviewUrl;
+        origVideo.classList.add('show');
+        cleanVideo.src = previewUrl;
+        cleanVideo.classList.add('show');
+        syncRow.style.display = 'flex';
+      } else {
+        origImg.src = localPreviewUrl;
+        origImg.classList.add('show');
+        cleanImg.src = previewUrl;
+        cleanImg.classList.add('show');
+      }
+    }
+
+    function startPolling() {
+      pollTimer = setInterval(async () => {
+        try {
+          const res = await fetch(`/api/status/${encodeURIComponent(currentJobId)}`);
+          if (!res.ok) throw new Error(`Status check failed (${res.status})`);
+          const data = await res.json();
+
+          setProgress(data.progress || 0, data.stage || 'Processing…');
+
+          if (data.status === 'done') {
+            clearInterval(pollTimer);
+            pollTimer = null;
+            setProgress(100, 'Done!');
+            showCompletedResult(data);
+            fetchConfig();
+            updateConvertButtonState();
+          } else if (data.status === 'no_watermark') {
+            clearInterval(pollTimer);
+            pollTimer = null;
+            progressWrap.classList.remove('visible');
+            showStatus('No watermark detected in the uploaded media. No credit was deducted.', 'warn');
+            fetchConfig();
+            updateConvertButtonState();
+          } else if (data.status === 'error') {
+            clearInterval(pollTimer);
+            pollTimer = null;
+            progressWrap.classList.remove('visible');
+            showStatus(data.error || 'Processing failed on server.', 'error');
+            fetchConfig();
+            updateConvertButtonState();
+          }
+        } catch (err) {
+          clearInterval(pollTimer);
+          pollTimer = null;
+          showStatus(err.message || 'Lost connection to server.', 'error');
+          updateConvertButtonState();
+        }
+      }, 650);
+    }
+
+    function uploadAndProcess() {
+      if (!selectedFile || clientValidationError || pollTimer) return;
+
+      resetResult();
+      showStatus('');
+      convertBtn.disabled = true;
+      setProgress(1, 'Uploading media to server…');
+
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', '/api/upload', true);
+      xhr.setRequestHeader('X-Filename', encodeURIComponent(selectedFile.name));
+      xhr.setRequestHeader('X-Mode', modeSelect.value);
+      const code = getSavedPasscode();
+      if (code) xhr.setRequestHeader('X-Passcode', code);
+
+      xhr.upload.onprogress = (e) => {
+        if (e.lengthComputable && e.total > 0) {
+          const uploadPct = (e.loaded / e.total) * 18;
+          setProgress(uploadPct, `Uploading… ${Math.round((e.loaded / e.total) * 100)}%`);
+        }
+      };
+
+      xhr.onload = () => {
+        let body = {};
+        try { body = JSON.parse(xhr.responseText || '{}'); } catch {}
+
+        if (xhr.status === 401) {
+          progressWrap.classList.remove('visible');
+          passcodeBar.classList.add('open');
+          passcodeInput.focus();
+          showStatus(body.error || 'Valid tester passcode required.', 'error');
+          fetchConfig();
+          updateConvertButtonState();
+          return;
+        }
+
+        if (xhr.status === 413 || xhr.status === 429 || xhr.status >= 400) {
+          progressWrap.classList.remove('visible');
+          showStatus(body.error || `Upload rejected (HTTP ${xhr.status}).`, 'error');
+          fetchConfig();
+          updateConvertButtonState();
+          return;
+        }
+
+        if (!body.job_id) {
+          progressWrap.classList.remove('visible');
+          showStatus('Invalid server response (missing job ID).', 'error');
+          updateConvertButtonState();
+          return;
+        }
+
+        currentJobId = body.job_id;
+        currentOutputName = body.output_name || 'cleaned';
+        setProgress(20, 'Queued on server…');
+        startPolling();
+      };
+
+      xhr.onerror = () => {
+        progressWrap.classList.remove('visible');
+        showStatus('Network error while uploading file.', 'error');
+        updateConvertButtonState();
+      };
+
+      xhr.send(selectedFile);
+    }
+
+    dropzone.addEventListener('click', () => fileInput.click());
+    fileInput.addEventListener('change', (e) => inspectSelectedFile(e.target.files[0] || null));
+
+    dropzone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      dropzone.classList.add('dragover');
+    });
+    dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+    dropzone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropzone.classList.remove('dragover');
+      if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+        inspectSelectedFile(e.dataTransfer.files[0]);
+      }
+    });
+
+    convertBtn.addEventListener('click', uploadAndProcess);
+
+    togglePasscodeBtn.addEventListener('click', () => {
+      passcodeBar.classList.toggle('open');
+      if (passcodeBar.classList.contains('open')) passcodeInput.focus();
+    });
+
+    applyPasscodeBtn.addEventListener('click', () => {
+      savePasscode(passcodeInput.value.trim());
+      fetchConfig(true);
+    });
+
+    clearPasscodeBtn.addEventListener('click', () => {
+      passcodeInput.value = '';
+      savePasscode('');
+      fetchConfig(true);
+    });
+
+    passcodeInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        savePasscode(passcodeInput.value.trim());
+        fetchConfig(true);
+      }
+    });
+
+    syncPlayBtn.addEventListener('click', () => {
+      origVideo.currentTime = 0;
+      cleanVideo.currentTime = 0;
+      origVideo.play().catch(() => {});
+      cleanVideo.play().catch(() => {});
+    });
+
+    downloadBtn.addEventListener('click', async (e) => {
+      if (window.pywebview && window.pywebview.api && window.pywebview.api.save_cleaned && currentJobId) {
+        e.preventDefault();
+        try {
+          await window.pywebview.api.save_cleaned(currentJobId);
+        } catch (err) {
+          showStatus(`Save failed: ${err}`, 'error');
+        }
+      }
+    });
+
+    passcodeInput.value = getSavedPasscode();
+    fetchConfig();
+  </script>
+</body>
+</html>

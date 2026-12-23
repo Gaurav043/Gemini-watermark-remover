@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.env
+.DS_Store
+
+# Keep local test media out of Git push (keep models/ tracked for AI inpainting)
+*.mp4
+*.mov
+*.mkv
+*.webm
+*.avi
+*.m4v
